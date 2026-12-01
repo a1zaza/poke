@@ -3,6 +3,7 @@ package main
 import (
 	"context"
 	"errors"
+	"fmt"
 	"log"
 	"net/http"
 	"os"
@@ -16,6 +17,7 @@ import (
 	"github.com/moby/moby/client"
 	"poke/api"
 	"poke/internal/cluster"
+	"poke/internal/version"
 	"poke/pkg/auth"
 	"poke/pkg/config"
 	"poke/pkg/images"
@@ -23,6 +25,10 @@ import (
 )
 
 func main() {
+	if len(os.Args) == 2 && os.Args[1] == "--version" {
+		fmt.Println(version.Current().Number)
+		return
+	}
 	if err := run(); err != nil && !errors.Is(err, context.Canceled) {
 		log.Fatal(err)
 	}
@@ -70,7 +76,10 @@ func run() error {
 	e.Use(api.BrowserRequestProtection())
 	e.Use(middleware.BodyLimit("1M"))
 	e.Use(middleware.LoggerWithConfig(middleware.LoggerConfig{Format: "${time_rfc3339} | ${status} | ${latency_human} | ${method} | ${path}\n"}))
-	e.GET("/health", func(c echo.Context) error { return c.String(200, "OK") })
+	e.GET("/health", func(c echo.Context) error {
+		c.Response().Header().Set("X-Poke-Version", version.Current().Number)
+		return c.String(http.StatusOK, "OK")
+	})
 	e.POST("/api/auth/login", handler.Login, api.LoginRateLimiter())
 	e.POST("/api/auth/logout", handler.Logout)
 	g := e.Group("/api", api.AuthMiddleware())

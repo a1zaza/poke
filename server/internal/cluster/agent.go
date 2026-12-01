@@ -20,6 +20,7 @@ import (
 	"time"
 
 	"github.com/gorilla/websocket"
+	"poke/internal/version"
 	"poke/pkg/images"
 )
 
@@ -266,7 +267,8 @@ func (a *Agent) serve(ctx context.Context, p *Peer, connectionStarted time.Time)
 		}
 	}
 	a.mu.Unlock()
-	if err = p.Send(Frame{Pending: known, Type: "hello", ID: f.ID, Info: &AgentInfo{Hostname: hostname, Platform: runtime.GOOS + "/" + runtime.GOARCH}, BootID: a.bootID}); err != nil {
+	info := &AgentInfo{Hostname: hostname, Platform: runtime.GOOS + "/" + runtime.GOARCH, Build: version.Current()}
+	if err = p.Send(Frame{Pending: known, Type: "hello", ID: f.ID, Info: info, BootID: a.bootID}); err != nil {
 		return err
 	}
 	welcome, err := p.Read()

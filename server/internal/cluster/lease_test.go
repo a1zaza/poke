@@ -8,6 +8,8 @@ import (
 	"sync/atomic"
 	"testing"
 	"time"
+
+	"poke/internal/version"
 )
 
 func TestLeaseAtomicDuplicateRestartAndRotation(t *testing.T) {
@@ -54,6 +56,10 @@ func TestLeaseAtomicDuplicateRestartAndRotation(t *testing.T) {
 	if err := s.ReleaseLease(n.ID, lease.BootID, lease.Epoch); err == nil {
 		t.Fatal("old session released new lease")
 	}
+	reported := version.Info{Number: "0.1.0-ci.42", Distribution: version.Release}
+	if err := s.recordAgentBuild(n.ID, next.BootID, next.Epoch, reported); err != nil {
+		t.Fatal(err)
+	}
 	s.Close()
 	s, err = OpenStore(dir)
 	if err != nil {
@@ -64,6 +70,15 @@ func TestLeaseAtomicDuplicateRestartAndRotation(t *testing.T) {
 	}
 	if !s.ValidLease(n.ID, next.BootID, next.Epoch) {
 		t.Fatal("lease not restored")
+	}
+	if got := s.Nodes()[0].AgentBuild; got != reported {
+		t.Fatalf("last reported build was not restored: %+v", got)
+	}
+	if err := s.recordAgentBuild(n.ID, next.BootID, next.Epoch, version.Info{}); err != nil {
+		t.Fatal(err)
+	}
+	if got := s.Nodes()[0].AgentBuild; got != (version.Info{}) {
+		t.Fatalf("legacy handshake retained a stale build: %+v", got)
 	}
 	rotated, err := s.RotateToken(n.ID)
 	if err != nil {

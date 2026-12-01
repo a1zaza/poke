@@ -85,6 +85,10 @@
         </div>
       </section>
       <p class="settings-hint">以上设置对整个控制台生效，与当前选择的节点无关。</p>
+      <p class="settings-hint">
+        服务版本 <code>{{ build?.version || '未知' }}</code>
+        <span v-if="build?.distribution === 'source'">（源码构建）</span>
+      </p>
     </div>
   </DashboardLayout>
 </template>
@@ -92,13 +96,14 @@
 import { ref } from 'vue';
 import { Save, Layout, Upload, ShieldCheck } from 'lucide-vue-next';
 import DashboardLayout from '@/layouts/DashboardLayout.vue';
-import { useSettingsPage } from '@/composables/useSettingsPage';
+import { useSettingsPage, type BuildInfo } from '@/composables/useSettingsPage';
 import { useSystemStore } from '@/stores/system';
 import { useToastStore } from '@/stores/toast';
 const hostname = ref('');
 const username = ref('');
 const password = ref('');
 const logo = ref('');
+const build = ref<BuildInfo>();
 const fileInput = ref<HTMLInputElement | null>(null);
 const system = useSystemStore();
 const toast = useToastStore();
@@ -106,6 +111,7 @@ const { loading, loadError, saving, mounted, load, save } = useSettingsPage((dat
   hostname.value = data.hostname || '';
   username.value = data.username || 'admin';
   logo.value = data.logo || '/logo.png';
+  build.value = data.build;
 });
 async function handleSave() {
   const updates: Record<string, unknown> = { hostname: hostname.value, username: username.value };

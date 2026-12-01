@@ -22,6 +22,7 @@ import (
 	"github.com/shirou/gopsutil/v3/cpu"
 	"github.com/shirou/gopsutil/v3/mem"
 
+	"poke/internal/version"
 	"poke/pkg/auth"
 	"poke/pkg/config"
 	"poke/pkg/images"
@@ -682,6 +683,7 @@ func (h *Handler) GetSettings(c echo.Context) error {
 		"hostname":      hostname,
 		"logo":          logoURL,
 		"mode":          h.Mode,
+		"build":         version.Current(),
 		"registries": func() []interface{} {
 			res := make([]interface{}, 0)
 			for _, r := range cfg.System.Registries {

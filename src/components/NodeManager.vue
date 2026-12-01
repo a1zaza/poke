@@ -83,6 +83,13 @@
               <dd>{{ node.id }}</dd>
             </div>
             <div>
+              <dt>{{ node.status === 'online' || !node.agent_build ? 'Agent 版本' : '上次上报版本' }}</dt>
+              <dd>
+                <code>{{ node.agent_build?.version || '未知' }}</code>
+                <span v-if="node.agent_build?.distribution === 'source'">（源码构建）</span>
+              </dd>
+            </div>
+            <div>
               <dt>仓库授权</dt>
               <dd>{{ node.registries?.join('、') || '未授权私有仓库' }}</dd>
             </div>

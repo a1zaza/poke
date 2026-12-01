@@ -18,6 +18,7 @@ import (
 
 	"github.com/gorilla/websocket"
 	"github.com/labstack/echo/v4"
+	"poke/internal/version"
 	"poke/pkg/config"
 	"poke/pkg/images"
 )
@@ -146,7 +147,12 @@ func TestAgentOutboundLifecycle(t *testing.T) {
 		defer controller.mu.Unlock()
 		return controller.sessions[n.ID] != nil && controller.sessions[n.ID].ready
 	})
-	status, data := browserRequest(t, server.Client(), "GET", server.URL+"/api/nodes/"+n.ID+"/api/networks?all=true", "")
+	status, data := browserRequest(t, server.Client(), "GET", server.URL+"/api/nodes", "")
+	var nodes []Node
+	if status != http.StatusOK || json.Unmarshal(data, &nodes) != nil || len(nodes) != 1 || nodes[0].AgentBuild != version.Current() {
+		t.Fatalf("agent build missing from node list: %d %s", status, data)
+	}
+	status, data = browserRequest(t, server.Client(), "GET", server.URL+"/api/nodes/"+n.ID+"/api/networks?all=true", "")
 	if status != 200 || !bytes.Contains(data, []byte(`"credential_available":false`)) || !bytes.Contains(data, []byte(`"query":"all=true"`)) {
 		t.Fatalf("read: %d %s", status, data)
 	}

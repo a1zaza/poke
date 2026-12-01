@@ -16,6 +16,8 @@ import (
 	"sync"
 	"syscall"
 	"time"
+
+	"poke/internal/version"
 )
 
 var ErrUnauthorized = errors.New("节点凭据无效或已撤销")
@@ -92,17 +94,18 @@ func readJSON(name string, v any) error {
 const LeaseDuration = 60 * time.Second
 
 type Node struct {
-	ID                string    `json:"id"`
-	Name              string    `json:"name"`
-	Registries        []string  `json:"registries"`
-	Registered        bool      `json:"registered"`
-	Revoked           bool      `json:"revoked"`
-	CreatedAt         time.Time `json:"created_at"`
-	CredentialHash    string    `json:"credential_hash,omitempty"`
-	CredentialVersion uint64    `json:"credential_version"`
-	BootID            string    `json:"boot_id,omitempty"`
-	Epoch             uint64    `json:"epoch"`
-	LeaseUntil        time.Time `json:"lease_until,omitempty"`
+	AgentBuild        version.Info `json:"agent_build,omitzero"`
+	ID                string       `json:"id"`
+	Name              string       `json:"name"`
+	Registries        []string     `json:"registries"`
+	Registered        bool         `json:"registered"`
+	Revoked           bool         `json:"revoked"`
+	CreatedAt         time.Time    `json:"created_at"`
+	CredentialHash    string       `json:"credential_hash,omitempty"`
+	CredentialVersion uint64       `json:"credential_version"`
+	BootID            string       `json:"boot_id,omitempty"`
+	Epoch             uint64       `json:"epoch"`
+	LeaseUntil        time.Time    `json:"lease_until,omitempty"`
 }
 
 func (n Node) Public() Node {

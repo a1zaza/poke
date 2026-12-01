@@ -7,11 +7,17 @@ export interface RegistrySetting {
   username: string;
   password?: string;
 }
+export interface BuildInfo {
+  version: string;
+  distribution: 'source' | 'release';
+}
+
 export interface SystemSettings {
   username: string;
   hostname: string;
   logo: string;
   mode: string;
+  build?: BuildInfo;
   registries: RegistrySetting[];
 }
 

@@ -3,6 +3,8 @@ package cluster
 import (
 	"errors"
 	"time"
+
+	"poke/internal/version"
 )
 
 var ErrNodeConnected = errors.New("NODE_ALREADY_CONNECTED")
@@ -44,6 +46,25 @@ func (s *Store) RenewLease(id, boot string, epoch, credentialVersion uint64) err
 	m := s.copyNodes()
 	m[id] = n
 	return s.saveNodes(m)
+}
+
+func (s *Store) recordAgentBuild(id, boot string, epoch uint64, build version.Info) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	node, ok := s.nodes[id]
+	if !ok || node.Revoked || node.BootID != boot || node.Epoch != epoch || !time.Now().Before(node.LeaseUntil) {
+		return ErrUnauthorized
+	}
+	if !build.Valid() {
+		build = version.Info{}
+	}
+	if node.AgentBuild == build {
+		return nil
+	}
+	node.AgentBuild = build
+	nodes := s.copyNodes()
+	nodes[id] = node
+	return s.saveNodes(nodes)
 }
 func (s *Store) ReleaseLease(id, boot string, epoch uint64) error {
 	s.mu.Lock()

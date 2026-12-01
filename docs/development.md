@@ -65,7 +65,11 @@ docker build -t ghcr.io/a1zaza/poke:local .
 需要手动发布多架构镜像时，先登录 GHCR，再使用 Buildx：
 
 ```bash
-docker buildx build --platform linux/amd64,linux/arm64 -t ghcr.io/a1zaza/poke:VERSION --push .
+docker buildx build --platform linux/amd64,linux/arm64 \
+  --build-arg POKE_BUILD_VERSION=0.1.0 \
+  --label org.opencontainers.image.version=0.1.0 \
+  --annotation index:org.opencontainers.image.version=0.1.0 \
+  -t ghcr.io/a1zaza/poke:v0.1.0 --push .
 ```
 
 构建阶段会执行真实嵌入资源的 Go 测试和静态检查。普通 `go test` 不依赖前端产物。无需预先生成工作区二进制或前端打包目录。
@@ -73,6 +77,8 @@ docker buildx build --platform linux/amd64,linux/arm64 -t ghcr.io/a1zaza/poke:VE
 ## 自动发布
 
 工作流位于 `.github/workflows/docker.yml`，镜像发布到 `ghcr.io/a1zaza/poke`。原生 amd64、arm64 runner 分别构建，全部成功后合并为多架构索引；Controller、Agent 和单机模式共用此镜像。
+
+基础版本由 `server/internal/version/VERSION` 定义，源码构建使用该版本。CI 集中计算镜像版本，两个架构共用相同的版本号。版本标签构建使用去掉前导 `v` 的标签版本，例如 `v0.1.0` 对应 `0.1.0`。其他 CI 构建使用 `<基础版本>-ci.<工作流运行编号>`，例如 `0.1.0-ci.42`。版本在编译时写入 Go 二进制，并记录在 OCI 镜像配置与多架构索引的 `org.opencontainers.image.version` 字段中。
 
 | 触发方式 | 发布结果 |
 | --- | --- |

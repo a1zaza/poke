@@ -39,6 +39,7 @@ Poke 是 Docker 与 Docker Compose 可视化管理工具。前端使用 Vue 3、
 # 其他备忘
 
 - 镜像地址为 `ghcr.io/a1zaza/poke`；`.github/workflows/docker.yml` 原生构建 amd64/arm64 后合并发布。main 更新 latest，版本标签发布对应版本，PR 仅构建。工作流使用 GITHUB_TOKEN，关闭构建记录 artifact 上传，禁止改回跨任务 artifact 传递。
+- Poke 基础版本位于 `server/internal/version/VERSION`。镜像工作流在两架构共用一次版本计算，版本标签去掉前导 `v`，其他 CI 构建使用 `基础版本-ci.工作流运行编号`，并将版本编入二进制和 OCI 元数据。`--version` 在启动前返回；“基本设置”显示服务版本，Agent 通过协议 2 的可选握手字段上报实际版本，Controller 保存最后一次报告供离线展示。旧 Agent 连接后显示未知。
 
 - 持久化仅使用 JSON，不引入数据库依赖。私有文件为 `0600`，采用同目录临时文件、文件同步和原子重命名。
 - 每个节点使用稳定 ID 和长期 Token；Controller 只保存摘要。相同 ID/Token 视为同一节点，同进程重连可替换连接，不同进程在有效租约内拒绝抢占。租约、会话代数和凭据版本以 JSON 持久保存；心跳 20 秒，Controller 租约 60 秒，Agent 使用保守单调期限。

@@ -1,6 +1,7 @@
 import { defineStore } from 'pinia';
 import { ref } from 'vue';
 import { request } from '@/utils/request';
+import type { BuildInfo } from '@/composables/useSettingsPage';
 
 export interface ManagedNode {
   id: string;
@@ -11,6 +12,7 @@ export interface ManagedNode {
   boot_id?: string;
   duplicate_attempts?: number;
   blocked?: boolean;
+  agent_build?: BuildInfo;
 }
 
 export const useSystemStore = defineStore('system', () => {

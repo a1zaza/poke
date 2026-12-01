@@ -21,7 +21,6 @@ type session struct {
 	id           string
 	conflicts    int
 	lastConflict time.Time
-	info         *AgentInfo
 	*Peer
 	node    Node
 	streams map[string]*dataStream
@@ -88,10 +87,10 @@ func (c *Controller) Register(e *echo.Echo, g *echo.Group) {
 	g.POST("/tasks/:task/resolve", c.resolveTask)
 }
 func (c *Controller) NodeViews() []map[string]any {
-	ns := c.Store.Nodes()
-	out := make([]map[string]any, 0, len(ns))
 	c.mu.Lock()
 	defer c.mu.Unlock()
+	ns := c.Store.Nodes()
+	out := make([]map[string]any, 0, len(ns))
 	for _, n := range ns {
 		state := "pending"
 		if n.Registered {
@@ -104,6 +103,9 @@ func (c *Controller) NodeViews() []map[string]any {
 			state = "revoked"
 		}
 		view := map[string]any{"id": n.ID, "name": n.Name, "registries": n.Registries, "status": state, "created_at": n.CreatedAt, "boot_id": n.BootID, "lease_until": n.LeaseUntil, "blocked": c.Store.NodeBlocked(n.ID)}
+		if n.AgentBuild.Valid() {
+			view["agent_build"] = n.AgentBuild
+		}
 		if s := c.sessions[n.ID]; s != nil {
 			view["duplicate_attempts"] = s.conflicts
 			view["last_duplicate_at"] = s.lastConflict
@@ -258,8 +260,11 @@ func (c *Controller) connect(ctx echo.Context) error {
 		c.mu.Unlock()
 		return nil
 	}
-	s.info = hello.Info
 	if err := c.Store.ReconcilePending(n.ID, boot, hello.Pending); err != nil {
+		c.mu.Unlock()
+		return nil
+	}
+	if err := c.Store.recordAgentBuild(n.ID, boot, n.Epoch, hello.Info.Build); err != nil {
 		c.mu.Unlock()
 		return nil
 	}

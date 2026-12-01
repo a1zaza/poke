@@ -114,7 +114,8 @@ Compose 模板仅保留必要配置；按需在部署副本中增加以下内容
 
 ## 检查部署
 
-- Controller 的 `/health` 返回 `OK`，HTTPS 入口支持 WebSocket 升级。
+- Controller 的 `/health` 返回 `OK`，响应头 `X-Poke-Version` 提供运行版本。HTTPS 入口支持 WebSocket 升级。
+- “基本设置”显示控制台服务版本，“节点与任务”显示各 Agent 实际上报的版本。离线节点显示上次上报的版本，未上报时显示“未知”。容器中也可以运行 `/app/server --version` 查询版本。
 - Agent 注册后在页面显示在线，普通重启后可自动恢复连接。
 - 节点可以查询 Docker 资源，私有镜像操作仅使用已授权仓库。
 - 终端可双向收发，撤销节点后连接断开。

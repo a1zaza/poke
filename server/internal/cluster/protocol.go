@@ -14,6 +14,7 @@ import (
 	"time"
 
 	"github.com/gorilla/websocket"
+	"poke/internal/version"
 	"poke/pkg/config"
 )
 
@@ -49,8 +50,9 @@ type Response struct {
 	ContentType string `json:"content_type,omitempty"`
 }
 type AgentInfo struct {
-	Hostname string `json:"hostname"`
-	Platform string `json:"platform"`
+	Hostname string       `json:"hostname"`
+	Platform string       `json:"platform"`
+	Build    version.Info `json:"build,omitzero"`
 }
 type Frame struct {
 	Pending      []string   `json:"pending,omitempty"`
