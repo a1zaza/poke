@@ -112,7 +112,7 @@ export function useImageUpdates(check: (image: string, signal: AbortSignal) => P
     for (const image of wanted) {
       if (requests.has(image) || pending.has(image)) continue;
       const state = states.value[image];
-      const ttl = state?.status === 'error' ? 60_000 : 300_000;
+      const ttl = state?.status === 'error' ? 60_000 : 3_600_000;
       if (!force && state?.checkedAt !== undefined && Date.now() - state.checkedAt < ttl) continue;
       states.value[image] = { status: 'checking' };
       pending.add(image);

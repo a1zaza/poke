@@ -17,7 +17,7 @@ Poke 是 Docker 与 Docker Compose 可视化管理工具。前端使用 Vue 3、
 - 前端界面参照相邻 `v2way` 的深灰、蓝色强调与紧凑布局，保留 Vue 3；相邻项目仅只读参考，不复制其私有数据。内容区最大宽度 1600px，720px 以下使用抽屉导航，保留浅色主题。
 - 公共设计变量位于 `src/style.css`，资源列表及详情样式分别位于 `src/styles/resources.css`、`src/styles/details.css`。列表搜索复用 `ResourceToolbar` 与 `useResourceFilter`，仅在本地过滤，不改变 API 或节点作用域。
 - 详情页加载和错误占位使用 `.detail-state`，禁止全局 `.loading, .error` 规则，避免污染更新标签的 `.update-badge.error`。
-- 容器更新检测通过 `useImageUpdates` 按镜像去重、最多并发 2 个；成功结果复用 5 分钟、错误冷却 60 秒，429 后暂停队列 30 秒，离开页面取消请求。列表刷新不强制重检，导航栏“检查更新”可显式重检。
+- 容器更新检测通过 `useImageUpdates` 按镜像去重、最多并发 2 个；成功结果复用 1 小时、错误冷却 60 秒，429 后暂停队列 30 秒，离开页面取消请求。列表刷新不强制重检，导航栏“检查更新”可显式重检。
 - 页面级操作（包括资源刷新）统一传送至顶部导航栏右侧的 `#header-action`；节点信息只在左侧选择框展示，不在右上角重复提示。内容标题区不放操作按钮，列表内保留搜索与计数，行级操作仍随资源展示。窄屏操作区允许换行。
 - Modal 保留焦点约束、Escape 关闭和关闭后焦点恢复；Select 使用传送到 body 的视口定位列表，支持方向键、Home/End、Enter 和 Escape，不恢复为不可聚焦的 div 触发器。
 - 协议集成测试使用临时回环端口，不依赖真实 Docker；受限环境需要允许测试绑定端口。
@@ -74,3 +74,4 @@ Poke 是 Docker 与 Docker Compose 可视化管理工具。前端使用 Vue 3、
 
 - 按用户部署约定，Agent Compose 默认仅映射 Docker socket，不映射 `/poke`；业务 bind mount 使用 Docker 宿主机绝对路径。Compose 运行副本生成于 Agent 容器内 `/poke/projects`，容器重建后可从 Controller 恢复。使用私有 CA 时单独只读挂载；若自行启用相对路径，才需额外共享 `/poke/projects:/poke/projects`。
 - 前端新增一级路由时，必须同步 `server/webui/handler.go` 的页面回退白名单和路由测试；`/nodes`、`/registries` 的 GET/HEAD 应返回 index.html（HTML、no-cache），API、WebSocket 和缺失静态资源仍保留原错误，不能将所有 404 无条件回退到页面。
+- 当前镜像检测由容器页首次加载及每 3 秒列表轮询后的 sync 调度，前端成功缓存 1 小时、错误 60 秒，缓存仅属于当前页面实例；手动“检查更新”绕过前端缓存。`server/api/image.go` 当前固定 force=true，自动检测发到后端后同样绕过服务层缓存，不能将服务层 1 小时缓存当作自动检测的实际节流。容器更新成功后后端主动重检，前端失效该镜像并刷新，可能再次检测；RefreshAll 目前无调用者。

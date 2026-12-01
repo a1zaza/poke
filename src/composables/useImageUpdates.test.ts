@@ -37,26 +37,33 @@ describe('镜像更新检测队列', () => {
     queue.stop();
   });
 
-  it('普通列表刷新复用五分钟结果，显式检查和缓存过期才重新检测', async () => {
-    const check = vi.fn().mockResolvedValue({ hasUpdate: false });
-    const queue = useImageUpdates(check);
-    queue.sync(['a']);
-    await flush();
-    for (let i = 0; i < 10; i++) {
-      await vi.advanceTimersByTimeAsync(3000);
+  it.each([false, true])(
+    '成功结果缓存一小时，手动重检或过期后刷新（hasUpdate=%s）',
+    async (hasUpdate) => {
+      const check = vi.fn().mockResolvedValue({ hasUpdate });
+      const queue = useImageUpdates(check);
       queue.sync(['a']);
+      await flush();
+      for (let i = 0; i < 10; i++) {
+        await vi.advanceTimersByTimeAsync(3000);
+        queue.sync(['a']);
+      }
+      expect(check).toHaveBeenCalledTimes(1);
+      queue.sync(['a'], true);
+      await flush();
+      expect(check).toHaveBeenCalledTimes(2);
+      await vi.advanceTimersByTimeAsync(3_599_999);
+      queue.sync(['a']);
+      await flush();
+      expect(check).toHaveBeenCalledTimes(2);
+      await vi.advanceTimersByTimeAsync(1);
+      queue.sync(['a']);
+      await flush();
+      expect(check).toHaveBeenCalledTimes(3);
+      expect(queue.states.value.a?.status).toBe(hasUpdate ? 'available' : 'latest');
+      queue.stop();
     }
-    expect(check).toHaveBeenCalledTimes(1);
-    queue.sync(['a'], true);
-    await flush();
-    expect(check).toHaveBeenCalledTimes(2);
-    await vi.advanceTimersByTimeAsync(300001);
-    queue.sync(['a']);
-    await flush();
-    expect(check).toHaveBeenCalledTimes(3);
-    expect(queue.states.value.a?.status).toBe('latest');
-    queue.stop();
-  });
+  );
 
   it('429 会暂停后续队列，错误冷却期间不会被三秒轮询反复重试', async () => {
     const check = vi
